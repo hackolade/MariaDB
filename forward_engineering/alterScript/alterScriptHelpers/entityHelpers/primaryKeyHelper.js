@@ -267,10 +267,11 @@ const convertPkTypeToDDLOrder = pkType => {
  * */
 const getCreateCompositePKDDLProviderConfig = _ => (primaryKey, entityName, entity) => {
 	const constraintName = getConstraintNameForCompositePk(primaryKey);
-	const pkColumns = _.toPairs(entity.role.properties)
-		.map(([name, jsonSchema]) => {
-			const compPkDto = primaryKey.compositePrimaryKey.find(keyDto => keyDto.keyId === jsonSchema.GUID);
-			if (!compPkDto) {
+	const columns = _.toPairs(entity.role.properties);
+	const pkColumns = primaryKey.compositePrimaryKey
+		.map(compPkDto => {
+			const [name, jsonSchema] = columns.find(([, schema]) => schema.GUID === compPkDto.keyId) || [];
+			if (!jsonSchema) {
 				return undefined;
 			}
 
