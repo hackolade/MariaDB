@@ -1,5 +1,5 @@
 const { AlterScriptDto } = require('../../types/AlterScriptDto');
-const { isCollectionInDeltaModelActivated } = require('../../../utils/general');
+const { isCollectionInDeltaModelActivated, getOldColumnName } = require('../../../utils/general');
 const {
 	AlterCollectionDto,
 	AlterCollectionColumnDto,
@@ -451,10 +451,10 @@ const getCreateRegularPKDDLProviderConfig = _ => (columnName, columnJsonSchema) 
 };
 
 /**
- * @return {(columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => boolean}
+ * @return {(columnName: string, columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => boolean}
  * */
-const wasFieldChangedToBeARegularPk = _ => (columnJsonSchema, collection) => {
-	const oldName = columnJsonSchema.compMod.oldField.name;
+const wasFieldChangedToBeARegularPk = _ => (columnName, columnJsonSchema, collection) => {
+	const oldName = getOldColumnName({ name: columnName, jsonSchema: columnJsonSchema });
 	const oldColumnJsonSchema = collection.role.properties[oldName];
 
 	const isRegularPrimaryKey = columnJsonSchema.primaryKey && !columnJsonSchema.compositePrimaryKey;
@@ -464,10 +464,10 @@ const wasFieldChangedToBeARegularPk = _ => (columnJsonSchema, collection) => {
 };
 
 /**
- * @return {(columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => PkTransitionDto}
+ * @return {(columnName: string, columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => PkTransitionDto}
  * */
-const wasRegularPkChangedInTransitionFromCompositeToRegular = _ => (columnJsonSchema, collection) => {
-	const oldName = columnJsonSchema.compMod.oldField.name;
+const wasRegularPkChangedInTransitionFromCompositeToRegular = _ => (columnName, columnJsonSchema, collection) => {
+	const oldName = getOldColumnName({ name: columnName, jsonSchema: columnJsonSchema });
 	const oldColumnJsonSchema = collection.role.properties[oldName];
 
 	const isRegularPrimaryKey = columnJsonSchema.primaryKey && !columnJsonSchema.compositePrimaryKey;
@@ -515,13 +515,13 @@ const wasRegularPkChangedInTransitionFromCompositeToRegular = _ => (columnJsonSc
 };
 
 /**
- * @return {(columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => PkTransitionDto}
+ * @return {(columnName: string, columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => PkTransitionDto}
  * */
-const wasRegularPkChangedInTransitionFromRegularToComposite = _ => (columnJsonSchema, collection) => {
-	const oldName = columnJsonSchema.compMod.oldField.name;
+const wasRegularPkChangedInTransitionFromRegularToComposite = _ => (columnName, columnJsonSchema, collection) => {
+	const oldName = getOldColumnName({ name: columnName, jsonSchema: columnJsonSchema });
 	const oldColumnJsonSchema = collection.role.properties[oldName];
 
-	const wasRegularPrimaryKey = oldColumnJsonSchema.primaryKey && !oldColumnJsonSchema.compositePrimaryKey;
+	const wasRegularPrimaryKey = oldColumnJsonSchema?.primaryKey && !oldColumnJsonSchema?.compositePrimaryKey;
 	const isTheFieldAnyPrimaryKey = Boolean(columnJsonSchema?.primaryKey);
 
 	if (!(wasRegularPrimaryKey && isTheFieldAnyPrimaryKey)) {
@@ -566,10 +566,10 @@ const wasRegularPkChangedInTransitionFromRegularToComposite = _ => (columnJsonSc
 };
 
 /**
- * @return {(columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => boolean}
+ * @return {(columnName: string, columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => boolean}
  * */
-const isFieldNoLongerARegularPk = _ => (columnJsonSchema, collection) => {
-	const oldName = columnJsonSchema.compMod.oldField.name;
+const isFieldNoLongerARegularPk = _ => (columnName, columnJsonSchema, collection) => {
+	const oldName = getOldColumnName({ name: columnName, jsonSchema: columnJsonSchema });
 
 	const oldJsonSchema = collection.role.properties[oldName];
 	const wasTheFieldARegularPrimaryKey = oldJsonSchema?.primaryKey && !oldJsonSchema?.compositePrimaryKey;
@@ -579,10 +579,10 @@ const isFieldNoLongerARegularPk = _ => (columnJsonSchema, collection) => {
 };
 
 /**
- * @return {(columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => boolean}
+ * @return {(columnName: string, columnJsonSchema: AlterCollectionColumnDto, collection: AlterCollectionDto) => boolean}
  * */
-const wasRegularPkModified = _ => (columnJsonSchema, collection) => {
-	const oldName = columnJsonSchema.compMod.oldField.name;
+const wasRegularPkModified = _ => (columnName, columnJsonSchema, collection) => {
+	const oldName = getOldColumnName({ name: columnName, jsonSchema: columnJsonSchema });
 	const oldJsonSchema = collection.role.properties[oldName] || {};
 
 	const isRegularPrimaryKey = columnJsonSchema.primaryKey && !columnJsonSchema.compositePrimaryKey;
@@ -610,17 +610,18 @@ const getAddPkScriptDtos = (_, ddlProvider) => collection => {
 
 	return _.toPairs(collection.properties)
 		.filter(([name, jsonSchema]) => {
-			if (wasFieldChangedToBeARegularPk(_)(jsonSchema, collection)) {
+			if (wasFieldChangedToBeARegularPk(_)(name, jsonSchema, collection)) {
 				return true;
 			}
 			const transitionToRegularDto = wasRegularPkChangedInTransitionFromCompositeToRegular(_)(
+				name,
 				jsonSchema,
 				collection,
 			);
 			if (transitionToRegularDto.didTransitionHappen) {
 				return transitionToRegularDto.wasPkChangedInTransition;
 			}
-			return wasRegularPkModified(_)(jsonSchema, collection);
+			return wasRegularPkModified(_)(name, jsonSchema, collection);
 		})
 		.map(([name, jsonSchema]) => {
 			const ddlConfig = getCreateRegularPKDDLProviderConfig(_)(name, jsonSchema);
@@ -648,17 +649,18 @@ const getDropPkScriptDto = (_, ddlProvider) => collection => {
 
 	return _.toPairs(collection.properties)
 		.filter(([name, jsonSchema]) => {
-			if (isFieldNoLongerARegularPk(_)(jsonSchema, collection)) {
+			if (isFieldNoLongerARegularPk(_)(name, jsonSchema, collection)) {
 				return true;
 			}
 			const transitionToRegularDto = wasRegularPkChangedInTransitionFromRegularToComposite(_)(
+				name,
 				jsonSchema,
 				collection,
 			);
 			if (transitionToRegularDto.didTransitionHappen) {
 				return transitionToRegularDto.wasPkChangedInTransition;
 			}
-			return wasRegularPkModified(_)(jsonSchema, collection);
+			return wasRegularPkModified(_)(name, jsonSchema, collection);
 		})
 		.map(([name, jsonSchema]) => {
 			const script = ddlProvider.dropPrimaryKey(fullTableName);

@@ -1,3 +1,5 @@
+const { getOldColumnName } = require('../../../utils/general');
+
 /**
  * @return {boolean}
  * */
@@ -35,15 +37,15 @@ const hasMicroSecPrecisionChanged = (collection, oldFieldName, currentJsonSchema
 };
 
 /**
- * @return {(columnJsonSchema: Object, collection: Object) => boolean};
+ * @return {(columnName: string, columnJsonSchema: Object, collection: Object) => boolean};
  * */
-const hasTypeChanged = _ => (columnJsonSchema, collection) => {
+const hasTypeChanged = _ => (columnName, columnJsonSchema, collection) => {
 	const { checkFieldPropertiesChanged } = require('../../../utils/general')({ _ });
 	const hasTypeChanged = checkFieldPropertiesChanged(columnJsonSchema.compMod, ['type', 'mode']);
 	if (hasTypeChanged) {
 		return true;
 	}
-	const oldName = columnJsonSchema.compMod.oldField.name;
+	const oldName = getOldColumnName({ name: columnName, jsonSchema: columnJsonSchema });
 	const isNewLength = hasLengthChanged(collection, oldName, columnJsonSchema);
 	const isNewPrecisionOrScale = hasPrecisionOrScaleChanged(collection, oldName, columnJsonSchema);
 	const isNewMicroSecPrecision = hasMicroSecPrecisionChanged(collection, oldName, columnJsonSchema);

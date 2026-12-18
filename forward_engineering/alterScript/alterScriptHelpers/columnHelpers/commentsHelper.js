@@ -1,9 +1,11 @@
+const { getOldColumnName } = require('../../../utils/general');
+
 /**
- * @return {(columnJsonSchema: Object, collection: Object) => boolean}
+ * @return {(columnName: string, columnJsonSchema: Object, collection: Object) => boolean}
  * */
-const hasCommentChanged = _ => (columnJsonSchema, collection) => {
+const hasCommentChanged = _ => (columnName, columnJsonSchema, collection) => {
 	const newComment = columnJsonSchema.description;
-	const oldName = columnJsonSchema.compMod.oldField.name;
+	const oldName = getOldColumnName({ name: columnName, jsonSchema: columnJsonSchema });
 	const oldComment = collection.role.properties[oldName]?.description;
 
 	const shouldUpsertComment = newComment && (!oldComment || newComment !== oldComment);

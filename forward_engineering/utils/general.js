@@ -16,6 +16,11 @@ const isCollectionInDeltaModelActivated = collection => {
 	return Boolean(isParentContainerActivated(collection) && isObjectInDeltaModelActivated(collection));
 };
 
+/**
+ * Studio drops compMod from columns that reference a definition, so their current name is used instead.
+ */
+const getOldColumnName = ({ name, jsonSchema }) => jsonSchema.compMod?.oldField?.name ?? name;
+
 module.exports = ({ _, wrap }) => {
 	/**
 	 * @param schemaName {string}
@@ -448,3 +453,4 @@ module.exports = ({ _, wrap }) => {
 module.exports.isObjectInDeltaModelActivated = isObjectInDeltaModelActivated;
 module.exports.isParentContainerActivated = isParentContainerActivated;
 module.exports.isCollectionInDeltaModelActivated = isCollectionInDeltaModelActivated;
+module.exports.getOldColumnName = getOldColumnName;
