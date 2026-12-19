@@ -13,7 +13,7 @@ const { hasCommentChanged } = require('./commentsHelper');
  *  ) => boolean}
  * */
 const shouldDropAndRecreateColumn = _ => (columnName, columnJsonSchema, collection) => {
-	return hasTypeChanged(_)(columnJsonSchema, collection);
+	return hasTypeChanged(_)(columnName, columnJsonSchema, collection);
 };
 
 /**
@@ -24,7 +24,7 @@ const shouldDropAndRecreateColumn = _ => (columnName, columnJsonSchema, collecti
  *  ) => boolean}
  * */
 const shouldModifyColumn = _ => (columnName, columnJsonSchema, collection) => {
-	const wasCommentModified = hasCommentChanged(_)(columnJsonSchema, collection);
+	const wasCommentModified = hasCommentChanged(_)(columnName, columnJsonSchema, collection);
 	const wasNotNullModified = hasNotNullAttributeChanged(_)(columnName, columnJsonSchema, collection);
 
 	return [wasCommentModified, wasNotNullModified].some(wasModified => wasModified === true);
