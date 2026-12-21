@@ -1,3 +1,5 @@
+const { getOldColumnName } = require('../../../utils/general');
+
 /**
  * @return {(columnName: string, columnJsonSchema: Object, collection: Object) => boolean}
  * */
@@ -5,7 +7,7 @@ const hasNotNullAttributeChanged = _ => (columnName, columnJsonSchema, collectio
 	const currentRequiredColumnNames = collection.required || [];
 	const previousRequiredColumnNames = collection.role.required || [];
 
-	const oldName = columnJsonSchema.compMod.oldField.name;
+	const oldName = getOldColumnName({ name: columnName, jsonSchema: columnJsonSchema });
 
 	const isCurrentlyRequired = currentRequiredColumnNames.includes(columnName);
 	const wasRequired = previousRequiredColumnNames.includes(oldName);
